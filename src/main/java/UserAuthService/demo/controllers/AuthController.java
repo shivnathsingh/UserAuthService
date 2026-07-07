@@ -11,10 +11,17 @@ import UserAuthService.demo.exceptions.UserNotFoundException;
 import UserAuthService.demo.models.User;
 import jakarta.validation.Valid;
 import lombok.extern.java.Log;
+import org.antlr.v4.runtime.misc.Pair;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/auth")
@@ -27,14 +34,20 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<LoginResponseDto> login(@Valid @RequestBody LoginRequestDto requestDto)
     {
-        User user= null;
+        Pair<User, String> user= null;
         try {
             user = userAuthService.login(requestDto.getEmail(),requestDto.getPassword());
         } catch (Exception e) {
          throw e;
 //            return  ResponseEntity.status(HttpStatus.BAD_REQUEST).body(null);
         }
-        return ResponseEntity.status(HttpStatus.OK).body(LoginResponseDto.toResponseDto(user));
+//        return ResponseEntity.status(HttpStatus.OK).body(LoginResponseDto.toResponseDto(user));
+        HttpHeaders headers=new HttpHeaders();
+        headers.add(HttpHeaders.SET_COOKIE, user.b);
+        headers.add("User_name",user.a.getName());
+
+        return new ResponseEntity<>(LoginResponseDto.toResponseDto(user),headers,HttpStatus.CREATED);
+
     }
 
     @PostMapping("/signup")

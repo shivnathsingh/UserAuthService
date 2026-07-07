@@ -5,6 +5,7 @@ import UserAuthService.demo.models.State;
 import UserAuthService.demo.models.User;
 import jakarta.persistence.*;
 import lombok.Data;
+import org.antlr.v4.runtime.misc.Pair;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -22,9 +23,12 @@ public class LoginResponseDto {
     private Date lastModifiedOn;
     private State state;
     private List<Role> roles;
+    private String token;
 
-    public static LoginResponseDto toResponseDto(User user)
+    public static LoginResponseDto toResponseDto(Pair<User,String> pair)
     {
+        User user=pair.a;
+        String token=pair.b;
         LoginResponseDto responseDto=new LoginResponseDto();
         responseDto.setId(user.getId());
         responseDto.setName(user.getName());
@@ -33,6 +37,7 @@ public class LoginResponseDto {
         responseDto.setCreateOn(user.getCreateOn());
         responseDto.setLastModifiedOn(user.getLastModifiedOn());
         responseDto.setRoles(user.getRoles());
+        responseDto.setToken(token);
         return responseDto;
     }
 

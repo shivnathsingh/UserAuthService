@@ -8,12 +8,16 @@ import UserAuthService.demo.models.State;
 import UserAuthService.demo.models.User;
 import UserAuthService.demo.repos.RoleRepo;
 import UserAuthService.demo.repos.UserRepo;
+
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.MacAlgorithm;
+import org.antlr.v4.runtime.misc.Pair;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import javax.crypto.SecretKey;
+import java.util.*;
 
 @Service
 public class UserAuthServiceImpl implements UserAuthService{
@@ -23,10 +27,15 @@ public class UserAuthServiceImpl implements UserAuthService{
     @Autowired
     private RoleRepo roleRepo;
 
+/*
+Adding BcryptPassword Encoder
+ */
 
+    @Autowired
+    private BCryptPasswordEncoder passwordEncoder;
 
     @Override
-    public User login(String email, String password) throws UserNotFoundException, PasswordMismatchException {
+    public Pair<User, String> login(String email, String password) throws UserNotFoundException, PasswordMismatchException {
         /*
 
         1.check if request parameters are valid
@@ -44,11 +53,43 @@ public class UserAuthServiceImpl implements UserAuthService{
         if(user.isEmpty()) {
            throw new UserNotFoundException("User with emailId "+email+" does not exist please signup first");
         }
-        if(!(password.equals(user.get().getPassword())))
+//        if(!(password.equals(user.get().getPassword())))
+//        {
+//            throw new PasswordMismatchException("Please Enter Correct Password");
+//        }
+        if(!passwordEncoder.matches(password,user.get().getPassword()))
         {
             throw new PasswordMismatchException("Please Enter Correct Password");
         }
-        return user.get();
+
+
+        /*
+        Token generation code
+        1.dependency we required (3)
+        2.algorithm we required (MacAlgorithm)-> HS256
+        3.claims we required
+        4.secret key we required
+
+         */
+
+        MacAlgorithm algorithm= Jwts.SIG.HS256;
+        Map<String,Object> payloadClaims=new HashMap<>();
+        payloadClaims.put("userId",user.get().getId());
+        List<String> permissions=new ArrayList<>();
+        for(Role role:user.get().getRoles())
+        {
+            permissions.add(role.getValue());
+        }
+        Long currentTime=System.currentTimeMillis();
+        payloadClaims.put("permission",permissions);
+        payloadClaims.put("creationTime",currentTime);
+        payloadClaims.put("expTime",currentTime+10000);
+        SecretKey secretKey=algorithm.key().build();
+
+        // Algorithm, Payload and Secrete ready so now we can generate token
+        String token=Jwts.builder().claims(payloadClaims).signWith(secretKey).compact();
+
+        return new Pair<>(user.get(),token);
     }
 
     @Override
@@ -74,7 +115,7 @@ public class UserAuthServiceImpl implements UserAuthService{
         User newUser= new  User();
         newUser.setName(name);
         newUser.setEmail(email);
-        newUser.setPassword(password);
+        newUser.setPassword(passwordEncoder.encode(password));
         newUser.setState(State.ACTIVE);
 
         Role role=null;
