@@ -11,5 +11,6 @@ public interface UserAuthService {
 
     Pair<User, String> login(String email, String password) throws UserNotFoundException, PasswordMismatchException;
     User signUp(String name, String email,String password) throws UserAlredyExistExecption;
+    String validateToken(String token);
 
 }

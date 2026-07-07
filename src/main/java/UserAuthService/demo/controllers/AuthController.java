@@ -75,4 +75,27 @@ public class AuthController {
     ================= added in global controller
 
  */
+
+    // ============================= Token validation
+
+    @GetMapping("/validate-token")
+    public ResponseEntity<String > validateToken(@RequestHeader("Authorization") String token)
+    {
+       // LoginResponseDto loginResponseDto=new LoginResponseDto();
+
+        System.out.println("Start of  controller");
+        try {
+            String message = userAuthService.validateToken(token);
+            return new ResponseEntity<>(message,HttpStatus.OK);
+
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+            return new ResponseEntity<>(e.getMessage(),HttpStatus.BAD_REQUEST);
+        }
+
+
+    }
+
 }
